@@ -1,0 +1,45 @@
+# Name of this GitHub Actions workflow.
+name: Semgrep CE scan
+
+on:
+  # Scan in PRs:
+  pull_request: {}
+  # Scan on-demand through GitHub Actions interface:
+  workflow_dispatch: {}
+  # Scan mainline branches and report all findings:
+  push:
+    branches: ["main"]
+  # Schedule the CI job (this method uses cron syntax):
+  schedule:
+    - cron: '30 17 * * *' # Sets Semgrep to scan every day at 17:30 UTC.
+    # It is recommended to change the schedule to a random time.
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    # User definable name of this GitHub Actions job.
+    name: semgrep-oss/scan
+    # If you are self-hosting, change the following `runs-on` value: 
+    runs-on: ubuntu-latest
+
+    container:
+      # A Docker image with Semgrep installed. Do not change this.
+      image: semgrep/semgrep
+
+    # Skip any PR created by dependabot to avoid permission issues:
+    if: (github.actor != 'dependabot[bot]')
+
+  steps:
+  - uses: actions/checkout@v4 # Checks out the repository code onto the runner.
+  - run: semgrep scan --config auto --json --output semgrep-report.json # Runs Semgrep and saves a JSON report file.
+  - run: semgrep scan --config auto --error # Re-runs Semgrep and fails the job (non-zero exit) if findings are detected.
+  - name: Upload Semgrep report # Uploads the scan report as a workflow artifact.
+    if: always() # Runs even if the previous scan steps failed, so you still get the report.
+    uses: actions/upload-artifact@v4 # Uses the official artifact upload action.
+    with:
+      name: semgrep-report # Artifact name shown in GitHub Actions.
+      path: semgrep-report.json # File path to upload.
+      if-no-files-found: ignore # Prevents failure if no report file was created.
+      retention-days: 7 # Keeps the artifact for 7 days.
