@@ -1,0 +1,77 @@
+name: Trivy Security Scans
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-fs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy FS scan (SARIF)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          format: sarif
+          output: trivy-fs.sarif
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+
+      - name: Upload Trivy FS SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-fs-report
+          path: trivy-fs.sarif
+
+      - name: Trivy FS gate
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+  trivy-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build container image
+        run: docker build -t app-security-check:${{ github.sha }} .
+
+      - name: Trivy Image scan (JSON)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: image
+          image-ref: app-security-check:${{ github.sha }}
+          scanners: vuln,secret
+          format: json
+          output: trivy-image.json
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+
+      - name: Upload Trivy Image JSON artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-image-report
+          path: trivy-image.json
+
+      - name: Trivy Image gate
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: image
+          image-ref: app-security-check:${{ github.sha }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          exit-code: "1"
