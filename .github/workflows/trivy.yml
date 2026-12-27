@@ -12,10 +12,10 @@ jobs:
   trivy-fs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 
 
       - name: Trivy FS scan (SARIF)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: fs
           scan-ref: .
@@ -27,13 +27,13 @@ jobs:
 
       - name: Upload Trivy FS SARIF artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: trivy-fs-report
           path: trivy-fs.sarif
 
       - name: Trivy FS gate
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 
         with:
           scan-type: fs
           scan-ref: .
@@ -44,13 +44,13 @@ jobs:
   trivy-image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 
 
       - name: Build container image
         run: docker build -t app-security-check:${{ github.sha }} .
 
       - name: Trivy Image scan (JSON)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 
         with:
           scan-type: image
           image-ref: app-security-check:${{ github.sha }}
@@ -62,13 +62,13 @@ jobs:
 
       - name: Upload Trivy Image JSON artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: trivy-image-report
           path: trivy-image.json
 
       - name: Trivy Image gate
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 
         with:
           scan-type: image
           image-ref: app-security-check:${{ github.sha }}
