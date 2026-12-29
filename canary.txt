@@ -1,1 +1,0 @@
-API_KEY="secret_key_for_hackers_12121146"
